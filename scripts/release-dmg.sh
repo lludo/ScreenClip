@@ -23,14 +23,13 @@ fi
 # Notarization needs every nested executable signed with the Developer ID, a secure timestamp,
 # and the hardened runtime, so sign them from the inside out, then re-seal the app.
 sparkle="$app/Contents/Frameworks/Sparkle.framework"
+sign=(codesign --force --sign "$APPLE_SIGNING_IDENTITY" --options runtime --timestamp)
 if [[ -d "$sparkle" ]]; then
-    sign=(codesign --force --sign "$APPLE_SIGNING_IDENTITY" --options runtime --timestamp)
     "${sign[@]}" "$sparkle/Versions/B/XPCServices/Installer.xpc"
     "${sign[@]}" --preserve-metadata=entitlements "$sparkle/Versions/B/XPCServices/Downloader.xpc"
     "${sign[@]}" "$sparkle/Versions/B/Autoupdate"
     "${sign[@]}" "$sparkle/Versions/B/Updater.app"
     "${sign[@]}" "$sparkle"
-    "${sign[@]}" --preserve-metadata=entitlements,requirements,flags "$app"
     for nested in Versions/B/Autoupdate Versions/B/Updater.app Versions/B/XPCServices/Installer.xpc; do
         # Captured first: under pipefail, grep -q exiting early would fail codesign with SIGPIPE.
         nested_signature=$(codesign -dvv "$sparkle/$nested" 2>&1 || true)
@@ -40,6 +39,10 @@ if [[ -d "$sparkle" ]]; then
         fi
     done
 fi
+# Regenerate requirements for the Developer ID identity. Preserving a development build's
+# requirements leaves an app that cannot satisfy its own identity, breaking TCC permissions.
+"${sign[@]}" --preserve-metadata=entitlements,flags "$app"
+bash scripts/verify-signing-requirement.sh "$app"
 # Sparkle offers an update only when its build number is higher than the installed one, and the
 # appcast names the release by the app's version, so both must move past the published release.
 build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")

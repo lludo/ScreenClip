@@ -8,6 +8,7 @@ From the repository root:
 
 ```sh
 bash scripts/test.sh
+python3 scripts/test_signing_requirement.py
 python3 scripts/test_ios_sdk.py
 python3 scripts/test_plugin.py
 python3 scripts/test_review_queue.py
