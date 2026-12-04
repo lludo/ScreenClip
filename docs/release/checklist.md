@@ -62,8 +62,10 @@ git switch main && git pull --ff-only
 ```
 
 ```bash
-bash scripts/build.sh release DEVELOPMENT_TEAM=D6826XDERA CODE_SIGN_STYLE=Manual CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO OTHER_CODE_SIGN_FLAGS=--timestamp
+SCREENCLIP_SIGNING_IDENTITY="Developer ID Application: Ludovic Landry (D6826XDERA)" bash scripts/build.sh release DEVELOPMENT_TEAM=D6826XDERA CODE_SIGN_STYLE=Manual CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO OTHER_CODE_SIGN_FLAGS=--timestamp
 ```
+
+`SCREENCLIP_SIGNING_IDENTITY` overrides the Apple Development identity that the gitignored `Config/LocalSigning.xcconfig` sets for everyday builds. Without it, nested code that `release-dmg.sh` does not re-sign keeps the development signature.
 
 - [ ] `/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' -c 'Print :CFBundleVersion' build/DerivedData/Build/Products/Release/ScreenClip.app/Contents/Info.plist` prints the new version and build.
 
@@ -73,7 +75,7 @@ bash scripts/build.sh release DEVELOPMENT_TEAM=D6826XDERA CODE_SIGN_STYLE=Manual
 APPLE_SIGNING_IDENTITY="Developer ID Application: Ludovic Landry (D6826XDERA)" SCREENCLIP_NOTARY_PROFILE=ScreenClip-notary bash scripts/release-dmg.sh
 ```
 
-It checks the release notes, version and build number against the published appcast, re-signs Sparkle's helpers with the Developer ID, notarizes and staples the app and the DMG, and writes `build/ScreenClip.dmg`, `build/SHA256SUMS` and `build/appcast.xml`, signed with the Sparkle key from the login keychain. Both notarizations must say **Accepted**.
+It checks the release notes, version and build number against the published appcast, re-signs Sparkle's helpers and the app with the Developer ID, so the app's designated requirement names the Developer ID rather than the development certificate, refuses an app that fails its own designated requirement (macOS would not keep its Screen Recording permission), notarizes and staples the app and the DMG, and writes `build/ScreenClip.dmg`, `build/SHA256SUMS` and `build/appcast.xml`, signed with the Sparkle key from the login keychain. Both notarizations must say **Accepted**.
 
 ## 10. Tag
 
@@ -99,6 +101,7 @@ In an empty folder:
 - [ ] `spctl -a -t open --context context:primary-signature -v ScreenClip.dmg` says `source=Notarized Developer ID`, and `xcrun stapler validate ScreenClip.dmg` passes.
 - [ ] `curl -sL https://github.com/lludo/ScreenClip/releases/latest/download/appcast.xml` shows the new `sparkle:version` and `sparkle:shortVersionString`, and its enclosure URL downloads (`curl -sIL <url>` ends in 200).
 - [ ] [screenclipai.com](https://screenclipai.com) shows the new version once Vercel has deployed `main`, and [the SDK documentation](https://screenclipai.com/sdk/documentation/screenclipkit) shows any new API.
+- [ ] `codesign -d -r- /Applications/ScreenClip.app` after installing the release names `Developer ID Application`, and `bash scripts/verify-signing-requirement.sh /Applications/ScreenClip.app` passes.
 - [ ] `git ls-remote --tags https://github.com/lludo/ScreenClip vX.Y.Z` lists the tag, so the Swift package resolves `from: "X.Y.Z"`.
 - [ ] On a Mac running the previous release, **Check for Updates…** offers the new version, installs it and relaunches. The bottom of Settings shows the new version and build.
 - [ ] The tag's GitHub Actions run is green.

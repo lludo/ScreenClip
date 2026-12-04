@@ -5,6 +5,7 @@ ScreenClip is not on the Mac App Store. The download is a notarized DMG on GitHu
 | Page | What it covers |
 | --- | --- |
 | [Release checklist](checklist.md) | Every step for cutting a release, from syncing and reviewing to publishing and verifying. Follow it for every release |
+| [v1.2.3 release notes](v1.2.3.md) | No more crash a minute after launch when a report stages thousands of files; the download is signed so macOS keeps its Screen Recording permission |
 | [v1.2.2 release notes](v1.2.2.md) | Pairing commits to its key before the code is derived and is confirmed on both screens (update the Mac app, then the SDK), bounded memory for queue screenshots, fixes for stuck reports |
 | [v1.2.1 release notes](v1.2.1.md) | Usage limits no longer fail reports (lower model, then handover to the other agent), 2-hour turns that continue once, agents close reports they fixed, Settings tab renamed AI Agents |
 | [v1.2.0 release notes](v1.2.0.md) | Reports from an existing iPhone or iPad screenshot, your app's own attachments, project settings suggested by agents; evidence kept off the base branch |

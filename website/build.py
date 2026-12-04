@@ -184,7 +184,7 @@ def structured_data(config, catalog=None):
         app["offers"] = offers
         app["isAccessibleForFree"] = True
         app["downloadUrl"] = config.download_url
-        app["softwareVersion"] = "1.2.2"
+        app["softwareVersion"] = "1.2.3"
     faq = {
         "@type": "FAQPage",
         "inLanguage": catalog.html_lang,
