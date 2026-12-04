@@ -13,6 +13,15 @@ public enum CommandRunner {
   /// otherwise keep them open forever.
   static let drainGrace: TimeInterval = 3
 
+  /// Foundation raises an Objective-C exception, which Swift cannot catch and which ends the
+  /// app, when a process gets more arguments than this ("too many arguments (4097) -- limit
+  /// is 4096"), or an argument or environment value holding a NUL byte.
+  static let maxArguments = 4096
+
+  /// How many paths `checkedInBatches` passes to one command: far below `maxArguments`, and
+  /// small enough that long paths stay well under the system's argument byte limit.
+  static let pathBatchSize = 1000
+
   public static func run(
     _ executable: String, _ arguments: [String], cwd: String? = nil, timeout: TimeInterval = 120,
     environment: [String: String]? = nil
@@ -65,12 +74,23 @@ public enum CommandRunner {
     _ executable: String, _ arguments: [String], cwd: String?, timeout: TimeInterval,
     environment custom: [String: String]?, handle: CancelHandle
   ) throws -> CommandResult {
+    let name = URL(fileURLWithPath: executable).lastPathComponent
+    guard arguments.count <= maxArguments else {
+      throw ScreenClipError.message(
+        "Too many arguments for \(name): \(arguments.count), the limit is \(maxArguments).")
+    }
     let process = Process()
     process.executableURL = URL(fileURLWithPath: executable)
     process.arguments = arguments
     if let cwd { process.currentDirectoryURL = URL(fileURLWithPath: cwd) }
     var environment = custom ?? ProcessEnvironment.tools()
     environment["GIT_LFS_SKIP_SMUDGE"] = "1"
+    let hasNUL = { (text: String) in text.utf8.contains(0) }
+    guard !arguments.contains(where: hasNUL),
+      !environment.contains(where: { hasNUL($0.key) || hasNUL($0.value) })
+    else {
+      throw ScreenClipError.message("An argument for \(name) contains a NUL byte.")
+    }
     process.environment = environment
     let stdout = Pipe()
     let stderr = Pipe()
@@ -107,7 +127,7 @@ public enum CommandRunner {
       _ = exited.wait(timeout: .now() + 5)
       stopReading(stdout, stderr)
       throw ScreenClipError.message(
-        "Command timed out after \(Int(timeout))s: \(URL(fileURLWithPath: executable).lastPathComponent)"
+        "Command timed out after \(Int(timeout))s: \(name)"
       )
     }
     if drained.wait(timeout: .now() + drainGrace) == .timedOut { stopReading(stdout, stderr) }
@@ -158,6 +178,21 @@ public enum CommandRunner {
         String((result.error.isEmpty ? result.output : result.error).suffix(4000)))
     }
     return result.output.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  /// Runs `arguments + batch` for each batch of `paths`, for commands such as `git add --`
+  /// that act on each path on its own. A base merge can stage thousands of files, more than
+  /// one process can take as arguments.
+  public static func checkedInBatches(
+    _ executable: String, _ arguments: [String], paths: [String], cwd: String? = nil,
+    timeout: TimeInterval = 120
+  ) async throws {
+    var start = paths.startIndex
+    while start < paths.endIndex {
+      let end = paths.index(start, offsetBy: pathBatchSize, limitedBy: paths.endIndex) ?? paths.endIndex
+      _ = try await checked(executable, arguments + paths[start..<end], cwd: cwd, timeout: timeout)
+      start = end
+    }
   }
 }
 

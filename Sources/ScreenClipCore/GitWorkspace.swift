@@ -344,7 +344,8 @@ public enum GitWorkspace {
     let resolved = try await unmergedFiles(path: path)
     if !resolved.isEmpty {
       // The agent resolves conflicts in the files. Reflect its choices in the index as well.
-      _ = try await CommandRunner.checked(git, ["--literal-pathspecs", "add", "-A", "--"] + resolved, cwd: path)
+      try await CommandRunner.checkedInBatches(
+        git, ["--literal-pathspecs", "add", "-A", "--"], paths: resolved, cwd: path)
     }
     if await mergeInProgress(path: path) {
       // Keep an agent's resolved merge intact when it already includes the latest base.
