@@ -56,7 +56,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-7tcheHBzNtsn6imO6p7qJz9B0PqFSDtUN3pvjmUZTlc=' 'sha256-k1v5oQNFXb2nb9Ja+ijGxXfFUecAI13yD04kIXBJVTU=' 'sha256-NDFpjXH5WK1MEKIad69oGwzEYdiWgq2nkGWHSFKqgys=' 'sha256-VC1IAEykjG5jBXQ1ssSv6X1vg5s00m5T+d0vC689FGA=' 'sha256-e7kXzl5/trsItLVCuPzBSiFoYuZH4z5LDagN0ebqgCo=' 'sha256-1vID3QWGXsq4Vhzi3pLrqM2q4+rBwWWUQz8abZZgs+Y=' 'sha256-RoEuUJKCF1Br+yATdq2SC/lbAMDDGpg1Np2qCdiay4I=' 'sha256-I/RDTCDio/YLHehlVhrhZZqFeiCf1EzT/0SlR7Rt8go=' 'sha256-cVbFmqMK4y8quSBh3hc3s9tfSqMUY8Q8M0aGKjuGFtw=' 'sha256-9CvfdZOKyThmhnq+upQCT5gFqI9ZdM59lEk+0gBnXz8='; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'sha256-goZUQ5Vf/JEu9uoafX70Y6VYOrtR134MPW63gb6M4Ko=' 'sha256-Q4wdnypUHydtTTRdUvRDmyYn8Mq5+wujYlLVQZra+Bo=' 'sha256-KJmI3OozJjG56V8G2IfJoGaS8G7uELxALt6LhLeIGAE=' 'sha256-4pWyclGrihIBFBuIGBZ+RUaWoR0grUhMhJilnaXRXSs=' 'sha256-XaGfTAhKlWq9ZczIvzBNi8ay4bTcUa9yWZOWFk/Rp0g=' 'sha256-Bdr7DdNtuJHG4JUSgX9NoYJtFfwDFdTWc/YDyXQ1A+c=' 'sha256-zK8gSgewZqxitaub9p1W8ZMVGw1Xrl2Z+egpHxny1kw=' 'sha256-AGbLOkFF2MNOQsPSLHQS087t2ZAhgpEDvLcJ8CwMRbE=' 'sha256-VNsj6PdEdmuU/8UQ9YlzNokC5JrKYQU/21MeP9IKKOw=' 'sha256-eX51bOPvgCRsKo5VbvgiA1X070Syx8cnqkEk3qSWmJA='; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
         },
         {
           "key": "X-Content-Type-Options",

@@ -264,6 +264,21 @@ final class IntegrationTests: XCTestCase {
       staged.split(separator: "\n").map(String.init),
       [".gitignore", ".screenclip/pr/issue/revision-1/after/1.png", "source.txt"])
   }
+  /// A base merge into a stale issue branch staged 7,442 files; passing them all to one
+  /// `git add` crashed the app. More paths than one process can take are added in batches.
+  func testStageChangesAddsMorePathsThanOneCommandCanTake() async throws {
+    let url = try await repo()
+    let data = url.appendingPathComponent("data")
+    try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+    let count = CommandRunner.maxArguments + 10
+    for index in 0..<count {
+      try Data("\(index)".utf8).write(to: data.appendingPathComponent("\(index).txt"))
+    }
+    try await GitHubService.stageChanges(cwd: url.path)
+    let staged = try await CommandRunner.checked(
+      "/usr/bin/git", ["diff", "--cached", "--name-only"], cwd: url.path)
+    XCTAssertEqual(staged.split(separator: "\n").count, count)
+  }
   func testValidationRefusesSourceChangesDuringChecks() async throws {
     let url = try await repo()
     let project = Project(

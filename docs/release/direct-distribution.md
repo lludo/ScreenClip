@@ -48,6 +48,10 @@ A release can also be signed and notarized locally, without the Actions secrets:
 
 Release builds already set `ENABLE_HARDENED_RUNTIME = YES`. Debug builds do not. The Apple Events entitlement ScreenClip needs for the optional Safari and Chrome URL lookup is already in `Resources/ScreenClip.entitlements`.
 
+When re-signing the app for distribution, `release-dmg.sh` regenerates its designated requirement for the Developer ID certificate. Do not preserve a development signature's requirements: the resulting app can pass integrity verification and notarization while failing its own identity requirement, so macOS repeatedly denies Screen Recording access even after approval. `scripts/verify-signing-requirement.sh` explicitly evaluates the app against its embedded requirement before notarization.
+
+For a copy affected by this signing defect, install a corrected release first. If Screen Recording access still fails, quit ScreenClip, remove its old entry from System Settings → Privacy & Security → Screen & System Audio Recording, reopen the corrected app, and grant access again.
+
 ## Updates
 
 ScreenClip updates itself with [Sparkle 2](https://sparkle-project.org/documentation/). The settings are in `Resources/Info.plist`:

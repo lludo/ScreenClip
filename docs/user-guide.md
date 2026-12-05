@@ -95,7 +95,7 @@ From 1.0.3 on, ScreenClip updates itself. Once a day it downloads the update fee
 
 If capture fails while access looks enabled, use **Check screen access** in General settings. After changing access in System Settings, choose **Check again** or **Reopen app** from the permission banner.
 
-If an older ad-hoc build left an unusable permission entry, quit ScreenClip, reset its screen-capture approval, then reopen the Applications copy:
+If an older ad-hoc build, or a ScreenClip download from 1.0.3 to 1.2.2 (signed with a requirement macOS could not match), left an unusable permission entry, update to 1.2.3 or later, quit ScreenClip, reset its screen-capture approval, then reopen the Applications copy:
 
 ```sh
 tccutil reset ScreenCapture com.mirageteam.screenclip

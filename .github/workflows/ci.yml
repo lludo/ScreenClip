@@ -23,6 +23,7 @@ jobs:
         run: python3 scripts/test_ios_sdk.py
       - name: Python tests
         run: |
+          python3 scripts/test_signing_requirement.py
           python3 scripts/test_plugin.py
           python3 scripts/test_review_queue.py
           python3 scripts/test_external_assistant.py

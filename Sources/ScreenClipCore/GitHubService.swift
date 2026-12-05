@@ -126,7 +126,8 @@ public enum GitHubService {
     var paths = unstaged.union(staged.subtracting(stagedDeletions)).sorted()
     if excludingEvidence { paths.removeAll(where: isEvidencePath) }
     guard !paths.isEmpty else { return }
-    _ = try await CommandRunner.checked(GitWorkspace.git, ["--literal-pathspecs", "add", "--force", "--"] + paths, cwd: path)
+    try await CommandRunner.checkedInBatches(
+      GitWorkspace.git, ["--literal-pathspecs", "add", "--force", "--"], paths: paths, cwd: path)
   }
   public static func state(url: String, path: String, gh: String) async throws -> PRState {
     guard URL(string: url)?.host == "github.com" else {
