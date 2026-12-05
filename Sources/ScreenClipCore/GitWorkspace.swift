@@ -138,6 +138,16 @@ public enum GitWorkspace {
         git, ["worktree", "add", path, branch], cwd: project.path)
       return (path, branch)
     }
+    // A local branch freed by `removeIfUnneeded` had all its commits on origin. When origin
+    // still has the branch itself, continue from it rather than from the base.
+    let pushed = try await CommandRunner.run(
+      git, ["show-ref", "--verify", "--quiet", "refs/remotes/origin/\(branch)"], cwd: project.path)
+    if pushed.status == 0 {
+      _ = try await CommandRunner.checked(
+        git, ["worktree", "add", "--no-track", "-b", branch, path, "origin/" + branch],
+        cwd: project.path)
+      return (path, branch)
+    }
     // A missing base branch otherwise surfaces as git's "invalid reference", which does not
     // say what to change.
     guard await branchExists(project.baseBranch, at: project.path) else {
@@ -170,6 +180,123 @@ public enum GitWorkspace {
       _ = try? await CommandRunner.run(git, ["branch", "-D", branch], cwd: repository)
     }
     return true
+  }
+
+  /// A worktree registered with a repository, as `git worktree list` reports it.
+  public struct Worktree: Equatable, Sendable {
+    public var path: String
+    public var branch: String?
+  }
+
+  /// The repository's linked worktrees (not its main checkout).
+  public static func worktrees(repository: String) async -> [Worktree] {
+    guard let list = try? await CommandRunner.run(
+      git, ["worktree", "list", "--porcelain", "-z"], cwd: repository), list.status == 0
+    else { return [] }
+    var found: [Worktree] = []
+    for record in list.output.components(separatedBy: "\0\0") {
+      var current: Worktree?
+      for field in record.split(separator: "\0").map(String.init) {
+        if field.hasPrefix("worktree ") {
+          current = Worktree(path: String(field.dropFirst(9)), branch: nil)
+        } else if field.hasPrefix("branch refs/heads/") {
+          current?.branch = String(field.dropFirst(18))
+        }
+      }
+      if let current { found.append(current) }
+    }
+    // The first entry is always the main checkout.
+    return Array(found.dropFirst())
+  }
+
+  /// True when `path` is a folder directly inside ScreenClip's own worktree folder under `root`.
+  public static func isScreenClipWorktree(_ path: String, root: URL) -> Bool {
+    let folder = canonical(root.appendingPathComponent("worktrees").path) + "/"
+    let candidate = canonical(path)
+    return candidate.hasPrefix(folder) && !candidate.dropFirst(folder.count).contains("/")
+  }
+
+  /// Why the worktree at `path` must be kept, or nil when removing it and its local branch
+  /// loses nothing: it is one of ScreenClip's own worktrees of `repository` (never the tester's
+  /// checkout), it has no uncommitted or untracked changes and no merge in progress, and every
+  /// commit on its HEAD and on `branch` is on origin now. When origin cannot be reached, or
+  /// there is none, the worktree is kept.
+  public static func reasonToKeep(
+    path: String, branch: String?, repository: String, root: URL
+  ) async -> String? {
+    guard isScreenClipWorktree(path, root: root), canonical(path) != canonical(repository) else {
+      return "not a ScreenClip worktree"
+    }
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory),
+      isDirectory.boolValue
+    else { return "missing" }
+    guard await worktrees(repository: repository).contains(where: {
+      canonical($0.path) == canonical(path)
+    }) else { return "not a worktree of this repository" }
+    guard let status = try? await CommandRunner.run(
+      git, ["status", "--porcelain", "--ignore-submodules=none", "--untracked-files=all"],
+      cwd: path), status.status == 0
+    else { return "status unavailable" }
+    if !status.output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      return "uncommitted changes"
+    }
+    if await mergeInProgress(path: path) { return "merge in progress" }
+    var revisions = ["HEAD"]
+    if let branch, !branch.isEmpty {
+      let local = try? await CommandRunner.run(
+        git, ["show-ref", "--verify", "--quiet", "refs/heads/" + branch], cwd: repository)
+      if local?.status == 0 { revisions.append("refs/heads/" + branch) }
+    }
+    // Origin as it is now, not the local `origin/*` refs: a branch deleted or force-pushed on
+    // origin keeps its old commits under `origin/<branch>` until a prune, so that ref proves
+    // nothing. A pull request head counts: GitHub keeps it after a squash merge deletes the
+    // branch, so the commits of a merged report stay on origin.
+    guard let remote = await originRefs(repository: repository) else { return "origin unreachable" }
+    let current = Set(remote.values)
+    guard let tracking = try? await CommandRunner.checked(
+      git, ["for-each-ref", "--format=%(refname:lstrip=2) %(objectname)", "refs/remotes/origin"],
+      cwd: path)
+    else { return "commits unavailable" }
+    // Local `origin/*` refs that no longer match origin are left out of the comparison.
+    let stale = tracking.split(separator: "\n").compactMap { line -> String? in
+      let fields = line.split(separator: " ", maxSplits: 1).map(String.init)
+      guard fields.count == 2 else { return nil }
+      let name = fields[0]
+      let onOrigin = remote["refs/heads/" + name.dropFirst("origin/".count)]
+      return name.hasPrefix("origin/") && onOrigin == fields[1] ? nil : name
+    }
+    guard stale.count < CommandRunner.maxArguments - 16 else { return "too many stale origin refs" }
+    for revision in revisions {
+      guard let tip = try? await CommandRunner.checked(
+        git, ["rev-parse", "--verify", "--quiet", revision + "^{commit}"], cwd: path)
+      else { return "commits unavailable" }
+      if current.contains(tip) { continue }
+      guard let unpushed = try? await CommandRunner.run(
+        git, ["rev-list", "--count", revision, "--not"] + stale.map { "--exclude=" + $0 }
+          + ["--remotes=origin"], cwd: path),
+        unpushed.status == 0
+      else { return "commits unavailable" }
+      if unpushed.output.trimmingCharacters(in: .whitespacesAndNewlines) != "0" {
+        return "commits not on origin"
+      }
+    }
+    return nil
+  }
+
+  /// Origin's branch heads and pull request heads (`refs/pull/<n>/head`), by ref name, as
+  /// `git ls-remote` reports them now. Nil when origin cannot be reached or there is none.
+  static func originRefs(repository: String) async -> [String: String]? {
+    guard let listing = try? await CommandRunner.run(
+      git, ["ls-remote", "origin", "refs/heads/*", "refs/pull/*/head"], cwd: repository,
+      timeout: 60), listing.status == 0
+    else { return nil }
+    var refs: [String: String] = [:]
+    for line in listing.output.split(separator: "\n") {
+      let fields = line.split(separator: "\t", maxSplits: 1).map(String.init)
+      if fields.count == 2 { refs[fields[1]] = fields[0] }
+    }
+    return refs
   }
 
   /// Deletes a merged issue branch from origin. Only ScreenClip's own branch prefixes are
