@@ -219,8 +219,8 @@ public enum GitWorkspace {
   /// Why the worktree at `path` must be kept, or nil when removing it and its local branch
   /// loses nothing: it is one of ScreenClip's own worktrees of `repository` (never the tester's
   /// checkout), it has no uncommitted or untracked changes and no merge in progress, and every
-  /// commit on its HEAD and on `branch` is already on origin. Without an origin, a worktree
-  /// with any commit is kept.
+  /// commit on its HEAD and on `branch` is on origin now. When origin cannot be reached, or
+  /// there is none, the worktree is kept.
   public static func reasonToKeep(
     path: String, branch: String?, repository: String, root: URL
   ) async -> String? {
@@ -248,9 +248,33 @@ public enum GitWorkspace {
         git, ["show-ref", "--verify", "--quiet", "refs/heads/" + branch], cwd: repository)
       if local?.status == 0 { revisions.append("refs/heads/" + branch) }
     }
+    // Origin as it is now, not the local `origin/*` refs: a branch deleted or force-pushed on
+    // origin keeps its old commits under `origin/<branch>` until a prune, so that ref proves
+    // nothing. A pull request head counts: GitHub keeps it after a squash merge deletes the
+    // branch, so the commits of a merged report stay on origin.
+    guard let remote = await originRefs(repository: repository) else { return "origin unreachable" }
+    let current = Set(remote.values)
+    guard let tracking = try? await CommandRunner.checked(
+      git, ["for-each-ref", "--format=%(refname:lstrip=2) %(objectname)", "refs/remotes/origin"],
+      cwd: path)
+    else { return "commits unavailable" }
+    // Local `origin/*` refs that no longer match origin are left out of the comparison.
+    let stale = tracking.split(separator: "\n").compactMap { line -> String? in
+      let fields = line.split(separator: " ", maxSplits: 1).map(String.init)
+      guard fields.count == 2 else { return nil }
+      let name = fields[0]
+      let onOrigin = remote["refs/heads/" + name.dropFirst("origin/".count)]
+      return name.hasPrefix("origin/") && onOrigin == fields[1] ? nil : name
+    }
+    guard stale.count < CommandRunner.maxArguments - 16 else { return "too many stale origin refs" }
     for revision in revisions {
+      guard let tip = try? await CommandRunner.checked(
+        git, ["rev-parse", "--verify", "--quiet", revision + "^{commit}"], cwd: path)
+      else { return "commits unavailable" }
+      if current.contains(tip) { continue }
       guard let unpushed = try? await CommandRunner.run(
-        git, ["rev-list", "--count", revision, "--not", "--remotes=origin"], cwd: path),
+        git, ["rev-list", "--count", revision, "--not"] + stale.map { "--exclude=" + $0 }
+          + ["--remotes=origin"], cwd: path),
         unpushed.status == 0
       else { return "commits unavailable" }
       if unpushed.output.trimmingCharacters(in: .whitespacesAndNewlines) != "0" {
@@ -258,6 +282,21 @@ public enum GitWorkspace {
       }
     }
     return nil
+  }
+
+  /// Origin's branch heads and pull request heads (`refs/pull/<n>/head`), by ref name, as
+  /// `git ls-remote` reports them now. Nil when origin cannot be reached or there is none.
+  static func originRefs(repository: String) async -> [String: String]? {
+    guard let listing = try? await CommandRunner.run(
+      git, ["ls-remote", "origin", "refs/heads/*", "refs/pull/*/head"], cwd: repository,
+      timeout: 60), listing.status == 0
+    else { return nil }
+    var refs: [String: String] = [:]
+    for line in listing.output.split(separator: "\n") {
+      let fields = line.split(separator: "\t", maxSplits: 1).map(String.init)
+      if fields.count == 2 { refs[fields[1]] = fields[0] }
+    }
+    return refs
   }
 
   /// Deletes a merged issue branch from origin. Only ScreenClip's own branch prefixes are

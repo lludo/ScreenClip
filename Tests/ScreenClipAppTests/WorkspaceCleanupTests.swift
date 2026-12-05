@@ -63,6 +63,46 @@ import XCTest
     XCTAssertEqual(checkout, "not a ScreenClip worktree")
   }
 
+  /// A local `origin/<branch>` ref outlives the branch on origin until a prune, so it does not
+  /// prove the commits are still there.
+  func testCommitsOnlyInAStaleOriginRefAreKept() async throws {
+    let id = try submit()
+    let (path, branch) = try await commitAndPush(for: id)
+    let origin = root.appendingPathComponent("origin.git")
+    try git(["update-ref", "-d", "refs/heads/" + branch], in: origin)
+    XCTAssertTrue(try hasRef("refs/remotes/origin/" + branch))
+    let deleted = await reasonToKeep(path, branch)
+    XCTAssertEqual(deleted, "commits not on origin")
+  }
+
+  func testCommitsDroppedByAForcePushAreKept() async throws {
+    let id = try submit()
+    let (path, branch) = try await commitAndPush(for: id)
+    let origin = root.appendingPathComponent("origin.git")
+    try git(["update-ref", "refs/heads/" + branch, "refs/heads/main"], in: origin)
+    let rewritten = await reasonToKeep(path, branch)
+    XCTAssertEqual(rewritten, "commits not on origin")
+  }
+
+  /// The repository squash-merges and deletes the branch; GitHub keeps the pull request head.
+  func testCommitsKeptOnlyByAPullRequestHeadMayBeRemoved() async throws {
+    let id = try submit()
+    let (path, branch) = try await commitAndPush(for: id)
+    let origin = root.appendingPathComponent("origin.git")
+    try git(["update-ref", "refs/pull/7/head", "refs/heads/" + branch], in: origin)
+    try git(["update-ref", "-d", "refs/heads/" + branch], in: origin)
+    let merged = await reasonToKeep(path, branch)
+    XCTAssertNil(merged)
+  }
+
+  func testAnUnreachableOriginKeepsTheWorktree() async throws {
+    let id = try submit()
+    let (path, branch) = try await prepareWorktree(for: id, push: true)
+    try git(["remote", "set-url", "origin", root.appendingPathComponent("gone.git").path], in: repo)
+    let offline = await reasonToKeep(path, branch)
+    XCTAssertEqual(offline, "origin unreachable")
+  }
+
   // MARK: When reports stop needing their worktree
 
   func testAgentCloseRemovesACleanWorktreeAndKeepsTheRemoteBranch() async throws {
@@ -137,6 +177,29 @@ import XCTest
     await model.worker.releaseWorkspace(dirty)
     XCTAssertTrue(FileManager.default.fileExists(atPath: dirtyPath + "/edit.txt"))
     XCTAssertEqual(model.issue(dirty)?.worktreePath, dirtyPath)
+  }
+
+  /// Its chat may continue in the worktree, so archiving a report that needs you keeps it.
+  func testArchivingAReportThatNeedsYouKeepsItsWorktree() async throws {
+    let id = try submit()
+    let (path, _) = try await prepareWorktree(for: id, push: true)
+    try model.updateIssue(id) { $0.record("Question for you", status: .needsYou) }
+    model.setArchived(id, archived: true)
+    await model.worker.releaseWorkspace(id)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: path))
+    XCTAssertEqual(model.issue(id)?.worktreePath, path)
+  }
+
+  /// A worktree folder deleted outside ScreenClip is forgotten; its local branch stays.
+  func testAMissingWorktreeIsForgottenAndItsBranchKept() async throws {
+    let id = try submit()
+    let (path, branch) = try await prepareWorktree(for: id)
+    try FileManager.default.removeItem(atPath: path)
+    try model.updateIssue(id) { $0.record("merged", status: .merged) }
+    await model.worker.releaseWorkspace(id)
+    XCTAssertNil(model.issue(id)?.worktreePath)
+    XCTAssertTrue(try hasRef("refs/heads/" + branch))
+    XCTAssertFalse(try git(["worktree", "list", "--porcelain"], in: repo).contains(path))
   }
 
   func testNewEvidenceAfterAMergeFreesTheOldWorktree() async throws {
@@ -229,6 +292,24 @@ import XCTest
       try git(["push", "-q", "origin", workspace.branch], in: URL(fileURLWithPath: workspace.path))
     }
     return (workspace.path, workspace.branch)
+  }
+
+  /// A worktree with one commit pushed to its branch on origin.
+  private func commitAndPush(for id: UUID) async throws -> (String, String) {
+    let (path, branch) = try await prepareWorktree(for: id)
+    let worktree = URL(fileURLWithPath: path)
+    try "fix".write(toFile: path + "/fix.txt", atomically: true, encoding: .utf8)
+    try git(["add", "fix.txt"], in: worktree)
+    try git(["commit", "-q", "-m", "fix"], in: worktree)
+    try git(["push", "-q", "origin", branch], in: worktree)
+    let pushed = await reasonToKeep(path, branch)
+    XCTAssertNil(pushed)
+    return (path, branch)
+  }
+
+  private func reasonToKeep(_ path: String, _ branch: String) async -> String? {
+    await GitWorkspace.reasonToKeep(
+      path: path, branch: branch, repository: repo.path, root: model.store.root)
   }
 
   private func hasRef(_ ref: String, in directory: URL? = nil) throws -> Bool {
