@@ -104,6 +104,10 @@
         "a": "Dein Agent kann Screenshot und Notiz an seinen Anbieter senden. Freigegebene Screenshots werden in deinem GitHub-Repository gespeichert. Details zur Weitergabe und Schwärzung stehen in der {link:privacy}."
       },
       {
+        "q": "Wie viel Kontext erhält der Coding-Agent von ScreenClip?",
+        "a": "Der Agent erhält den ausgeschnittenen Screenshot und deine Notiz, mit bereits angewandter Markierung. Schwärzungen werden deckend schwarz abgeflacht, und der ungeschwärzte Ausschnitt wird nie gesendet. Außerdem erhält er App-Name und Fenstertitel, die Seiten-URL, wenn du ScreenClip das Lesen erlaubt hast, sowie Repository, Basisbranch und Prüfbefehl des Projekts. Codex und Claude Code arbeiten in einem isolierten Git-Worktree mit dem gesamten Repository und erhalten die freigegebenen Screenshots auf deinem Mac. Grok Bot arbeitet remote: ScreenClip pusht diese Screenshots und eine Reportdatei in einen Branch und sendet danach einen kleinen Webhook ohne Bilddaten. Andere Bildschirme, andere Berichte und Analysen werden nicht gesendet."
+      },
+      {
         "q": "Wird ein Fix von allein gemergt?",
         "a": "Du kannst den automatischen Merge pro Projekt aktivieren. Dazu müssen die Projektprüfung, die GitHub-Checks und die vorgeschriebenen Reviews erfolgreich sein."
       },

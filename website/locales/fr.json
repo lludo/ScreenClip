@@ -104,6 +104,10 @@
         "a": "Votre agent peut transmettre la capture et la note à son fournisseur. Les captures approuvées sont ajoutées à votre dépôt GitHub. La {link:privacy} détaille le partage et le masquage."
       },
       {
+        "q": "Quelle quantité de contexte ScreenClip transmet-il à l’agent de code ?",
+        "a": "L’agent reçoit la capture recadrée et la note, avec le marquage déjà appliqué. Les masquages sont aplatis en noir opaque, et le recadrage non masqué n’est jamais envoyé. Il reçoit aussi le nom de l’app et le titre de la fenêtre, l’URL de la page si vous avez autorisé ScreenClip à la lire, ainsi que le dépôt du projet, la branche de base et la commande de validation. Codex et Claude Code travaillent dans un worktree Git isolé, avec le dépôt complet à disposition, et reçoivent les captures approuvées sur votre Mac. Grok Bot est distant : ScreenClip pousse ces captures et un fichier de rapport sur une branche, puis envoie un petit webhook sans les images. Les autres écrans, les autres rapports et toute analytique ne sont pas envoyés."
+      },
+      {
         "q": "Un correctif est-il fusionné tout seul ?",
         "a": "La fusion automatique s’active par projet. Le correctif doit passer la validation du projet et les vérifications de GitHub, et obtenir les approbations requises."
       },
