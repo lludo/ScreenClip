@@ -30,6 +30,18 @@ The [root README](../README.md) is the short introduction. This page is the map.
   - [Grok Bot](agents/external-assistant.md) — the webhook, the `screenclip/<N>-<slug>-<workspace>` evidence branch, pull-request discovery (`ScreenClip: #N`), and Connect Grok Bot (**POST to** and **key**).
 - [Optional MCP plugin](../plugins/screenclip/README.md) — queue access for Codex and Claude Code: read reports, suggest project settings for you to accept, and close reports they fixed themselves.
 
+## FAQ
+
+### How much context does ScreenClip give the coding agent?
+
+The agent receives the approved crop and your note, with markup already applied. Redactions are flattened to opaque black. ScreenClip never attaches, uploads, or copies the unredacted crop into the worktree, GitHub, or the webhook.
+
+Routing context includes the app name and window title. The page URL is included when **Read the active browser URL for project matching** is on. Grok Bot includes the window title and URL only with that same setting, and always includes the bundle ID. iOS reports include the bundle ID as well, and the local prompt also lists device and visible view-controller details. The project's repository, base branch, and validation command go with the report (tokens and secrets in the command are redacted).
+
+Codex and Claude Code receive this prompt and the approved screenshots on your Mac, and they work in an isolated Git worktree with the whole repository available. Grok Bot does not get that local prompt or attached images. ScreenClip commits the approved screenshots and `report.json` to a `screenclip/…` branch, pushes it, and POSTs a small webhook that does not include image bytes. The remote agent then works from that GitHub branch.
+
+ScreenClip does not send other screens, other reports, or analytics with the report. An optional MCP plugin can let Codex or Claude Code read the queue; that is separate, and is described in the [plugin README](../plugins/screenclip/README.md). More detail is in [What each agent can see](user-guide.md#what-each-agent-can-see) and [Coding agents](agents/README.md).
+
 ## How it works
 
 - [Product specification](product-spec.md) — the capture-first goal, screens, status meanings, and the product decisions.

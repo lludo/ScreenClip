@@ -104,6 +104,10 @@
         "a": "Your agent may send the screenshot and note to its provider. Approved screenshots are committed to your GitHub repository. See the {link:privacy} for details on sharing and redaction."
       },
       {
+        "q": "How much context does ScreenClip give the coding agent?",
+        "a": "The agent receives the screenshot you cropped and any note you added, with markup already applied. Redactions are flattened to opaque black, and the unredacted crop is never sent. It also receives the app name and window title, the page URL when you have allowed ScreenClip to read it, and the project's repository, base branch, and validation command. Codex and Claude Code work in an isolated Git worktree with the whole repository available, and get the approved screenshots on your Mac. Grok Bot is remote: ScreenClip pushes those screenshots and a report file to a branch, then sends a small webhook that does not include image bytes. Other screens, other reports, and analytics are not sent."
+      },
+      {
         "q": "Does a fix merge on its own?",
         "a": "Automatic merge is optional for each project. When enabled, the fix must pass validation, GitHub checks, and required reviews."
       },
