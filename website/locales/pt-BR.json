@@ -104,6 +104,10 @@
         "a": "Seu agente pode enviar a captura e a nota ao provedor dele. As capturas aprovadas ficam no repositório do GitHub. A {link:privacy} explica como os dados são compartilhados e ocultados."
       },
       {
+        "q": "Quanto contexto o ScreenClip dá ao agente de código?",
+        "a": "O agente recebe a captura recortada e a nota, com as marcações já aplicadas. As redações são achatadas em preto opaco, e o recorte sem redação nunca é enviado. Ele também recebe o nome do app e o título da janela, o URL da página se você permitiu que o ScreenClip o leia, e o repositório, a branch base e o comando de validação do projeto. Codex e Claude Code trabalham em um worktree Git isolado, com o repositório inteiro disponível, e recebem as capturas aprovadas no seu Mac. O Grok Bot é remoto: o ScreenClip envia essas capturas e um arquivo de relatório para uma branch e depois dispara um webhook pequeno, sem os bytes das imagens. Outras telas, outros relatórios e dados analíticos não são enviados."
+      },
+      {
         "q": "Uma correção entra no merge sozinha?",
         "a": "O merge automático é opcional por projeto. A correção precisa passar pela validação, pelas verificações do GitHub e pelas revisões obrigatórias."
       },
