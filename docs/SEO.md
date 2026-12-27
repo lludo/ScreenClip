@@ -30,3 +30,44 @@ Order: fix existing pages first, then new pages, then links.
 1. **Fix existing (proposal):** the home title is "ScreenClip — Screenshot feedback for AI coding agents". Other products share the name (see the "screenclip exe" query), so adding the platform would make the result unambiguous, for example "ScreenClip for Mac — Screenshot feedback for AI coding agents". That would also need the localized titles and `og.png` checked. It needs Ludo's OK on the wording.
 2. **Improved page:** `/ios` has no JSON-LD of its own. A `SoftwareApplication` node for ScreenClipKit, using only facts on the page (iOS 17 or later, Debug builds, sends to the Mac app), needs a new CSP hash in `website/vercel.json`. It's small, but it's a code change, so it waits for Ludo's go-ahead.
 3. **Links and mentions (for OnlinePresence, drafts only):** ask usewalkie.com and darnly.dev to consider ScreenClip for their comparison lists, with facts from the site only (macOS 14+, Apple Silicon, Codex, Claude Code and Grok Bot, free for noncommercial use, source-available). Nothing is sent without Ludo's approval.
+
+
+## Internal-link tiering pass: 2026-12-27
+
+### Method (repeat monthly, first Monday)
+
+1. Pull Search Console Search Analytics for the property, up to the last 16 months, grouped by `page` and by `page`+`query` (read-only). Merge www/apex and trailing-slash variants of the same path.
+2. Sort pages into tiers:
+   - **Tier 1**: pages that earn clicks.
+   - **Tier 2 (striking distance)**: average position about 8–20, with real impressions and no (or almost no) clicks.
+   - **Tier 3**: few impressions, none, or positions well past 20.
+3. For each Tier 2 page, look at the queries it appears for, then find a Tier 1 or closely related page whose existing text gives a reader a real reason to go to the Tier 2 page next.
+4. Add only contextual, in-content links (about 3–8 per pass at most). Vary the anchor text so it matches the queries naturally; never repeat one exact phrase. Read every candidate by hand: similar topics alone are not enough. No new nav, footer, "related links" blocks or other clutter. Check for orphan pages (in the sitemap but linked from nowhere) and fix those first.
+5. Don't force links. If there is too little data, or no place where a link is natural and allowed by the site's rules, record that here instead.
+6. Record the dated tier snapshot and the decision here, and open one small PR for Ludo to review. Never merge or deploy.
+
+**Data:** `sc-domain:screenclipai.com`, 2025-08-27 to 2026-12-26 (data exists from 2026-11-21), `dataState: all`. Property total: 1 click, 226 impressions, average position 9.8.
+
+### Tier snapshot
+
+| Page | Clicks | Impr. | Avg pos. | Tier |
+|---|---:|---:|---:|---|
+| `/` | 1 | 177 | 10.2 | 1 (only page with clicks; also sits at the edge of striking distance) |
+| `/ja` | 0 | 12 | 4.2 | 3 |
+| `/ru` | 0 | 9 | 7.3 | 3 |
+| `/support` | 0 | 7 | 10.6 | 2 (striking distance, very few impressions) |
+| `/zh-hant` | 0 | 6 | 6.5 | 3 |
+| `/fr` | 0 | 5 | 6.2 | 3 |
+| `/pt-br` | 0 | 5 | 6.4 | 3 |
+| `/de` | 0 | 3 | 30.3 | 3 |
+| `http://screenclipai.com/` | 0 | 3 | 6.3 | 3 |
+| `/sdk/documentation/screenclipkit/attachingyourownfiles` | 0 | 2 | 8.0 | 3 |
+| other locale support/privacy/ios pages | 0 | 1–2 each | 1–12 | 3 |
+
+Recorded queries are all brand queries ("screenclip", "screen clip", "screenclip 2.7", "screenclip exe").
+
+### Findings
+
+- **Existing links:** the homepage links to the iPhone & iPad page in its iOS section, and to Support and Privacy in the download band; Support is also linked from the site navigation/footer on every page (checked on the live `/`, `/ios`, `/fr` and `/ja`). The iOS page links to the SDK documentation pages. No orphan pages.
+- **Decision: no link changes in this pass.** The site has five page types, all already linked from the homepage. The only Tier 2 page, `/support`, is a support page that already has sitewide links, and a contextual link would not change what it ranks for. The homepage itself averages position 10.2 for brand queries, which is a ranking question for the homepage, not an internal-link one.
+- Next pass: repeat monthly.
